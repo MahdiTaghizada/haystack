@@ -28,7 +28,13 @@ def run_rag_pipeline(question, model_name="llama3"):
     )
 
     # 3. Setup Components
-    text_embedder = SentenceTransformersTextEmbedder(model="sentence-transformers/all-MiniLM-L6-v2")
+    model_path = os.getenv("EMBEDDING_MODEL_PATH")
+    if model_path and os.path.exists(model_path):
+        print(f"Using local embedding model: {model_path}")
+        text_embedder = SentenceTransformersTextEmbedder(model=model_path)
+    else:
+        text_embedder = SentenceTransformersTextEmbedder(model="sentence-transformers/all-MiniLM-L6-v2")
+        
     retriever = QdrantEmbeddingRetriever(document_store=document_store)
     
     template = """

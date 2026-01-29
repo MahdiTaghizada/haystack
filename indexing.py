@@ -41,8 +41,14 @@ def index_pdf(pdf_path):
     print(f"   Split into {len(documents)} chunks.")
 
     # 4. Generate Embeddings
-    print("4. Generating embeddings...")
-    embedder = SentenceTransformersDocumentEmbedder(model="sentence-transformers/all-MiniLM-L6-v2")
+    model_path = os.getenv("EMBEDDING_MODEL_PATH")
+    if model_path and os.path.exists(model_path):
+        print(f"4. Generating embeddings using local model: {model_path}...")
+        embedder = SentenceTransformersDocumentEmbedder(model=model_path)
+    else:
+        print("4. Generating embeddings using default model (download)...")
+        embedder = SentenceTransformersDocumentEmbedder(model="sentence-transformers/all-MiniLM-L6-v2")
+    
     embedder.warm_up()
     results = embedder.run(documents=documents)
     documents = results["documents"]
