@@ -53,3 +53,31 @@ If you are running this on a Linux server where Ollama is running on the host ma
     *(Or configure your systemd service environment variable)*
 
 2.  **Docker Command**: The `docker-compose.yml` is already configured with `host.docker.internal:host-gateway`, so it should work automatically once Ollama is listening on 0.0.0.0.
+
+## Dual Server Setup (2 Servers)
+
+**Scenario**:
+*   **Server 1**: Runs this Haystack application (Docker).
+*   **Server 2**: Runs Ollama.
+
+**Configuration Steps**:
+
+1.  **On Server 2 (Ollama)**:
+    *   Find the server's IP address (e.g., `192.168.1.50`).
+    *   Start Ollama allowing external connections:
+        ```bash
+        OLLAMA_HOST=0.0.0.0 ollama serve
+        ```
+    *   *Important*: Ensure your firewall (ufw, iptables) allows traffic on port `11434`.
+
+2.  **On Server 1 (Haystack App)**:
+    *   Open `docker-compose.yml`.
+    *   Find the `OLLAMA_URL` environment variable.
+    *   Replace `host.docker.internal` with Server 2's IP address.
+    
+    Example `docker-compose.yml` change:
+    ```yaml
+    environment:
+      - OLLAMA_URL=http://192.168.1.50:11434/api/generate
+    ```
+    *   Rebuild/Run: `docker-compose run ...`

@@ -8,9 +8,11 @@ services:
       # Put your PDF files in ./data/ so the container can see them
       - ./data:/app/data
     environment:
+      # If Ollama is on another server, replace 'host.docker.internal' with that server's IP address
+      # e.g., http://192.168.1.20:11434/api/generate
       - OLLAMA_URL=http://host.docker.internal:11434/api/generate
       - DATA_DIR=/app/data
-    # 'host.docker.internal' allows the container to talk to localhost on Windows/Mac
+    # 'host.docker.internal' allows the container to talk to localhost on Windows/Mac/Linux (with host-gateway)
     extra_hosts:
       - "host.docker.internal:host-gateway"
     
