@@ -39,3 +39,17 @@ This project implements a RAG pipeline using Haystack 2.x and Ollama. It can be 
 1.  Install: `pip install -r requirements.txt`
 2.  Index: `python indexing.py path/to/my.pdf`
 3.  Query: `python rag.py "My question"`
+
+## Running on Linux Server
+
+If you are running this on a Linux server where Ollama is running on the host machine:
+
+1.  **Configure Ollama**: You must make Ollama listen on all interfaces (or the docker bridge IP) so the container can reach it. By default, it only listens on localhost.
+    
+    Stop Ollama and run it with:
+    ```bash
+    OLLAMA_HOST=0.0.0.0 ollama serve
+    ```
+    *(Or configure your systemd service environment variable)*
+
+2.  **Docker Command**: The `docker-compose.yml` is already configured with `host.docker.internal:host-gateway`, so it should work automatically once Ollama is listening on 0.0.0.0.
