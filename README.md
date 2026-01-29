@@ -1,39 +1,41 @@
-# Haystack RAG Test Project
+# Haystack RAG Test Project (Dockerized)
 
-This project implements a simple RAG (Retrieval-Augmented Generation) pipeline using Haystack 2.x and Ollama.
+This project implements a RAG pipeline using Haystack 2.x and Ollama. It can be run locally or via Docker.
 
-## Setup
+## Prerequisites
 
-1.  **Install Dependencies:**
+1.  **Ollama**: Must be installed and running (`ollama serve`).
+2.  **Pull Model**: `ollama pull llama3` (or your preferred model).
+3.  **Docker**: Desktop installed.
+
+## Setup & Running with Docker
+
+1.  **Prepare Data**:
+    Create a folder named `data` in this directory.
+    Put your PDF file inside it (e.g., `data/rules.pdf`).
+
+2.  **Build**:
     ```bash
-    pip install -r requirements.txt
+    docker-compose build
     ```
 
-2.  **Ollama Setup:**
-    Make sure Ollama is installed and running (`ollama serve`).
-    Pull the model you want to use (default in script is `llama3`):
+3.  **Indexing (convert PDF to Index)**:
+    Run the indexing script inside the container. Replace `rules.pdf` with your file name.
+    
     ```bash
-    ollama pull llama3
+    docker-compose run --rm haystack-rag python indexing.py /app/data/rules.pdf
+    ```
+    *This will create `haystack_index.json` in your local `data/` folder.*
+
+4.  **Querying (Ask Questions)**:
+    Run the RAG script to ask questions.
+    
+    ```bash
+    docker-compose run --rm haystack-rag python rag.py "What is this document about?"
     ```
 
-## Usage
+## Running Locally (without Docker)
 
-### 1. Indexing (Process a PDF)
-This script reads a PDF, splits it, creates embeddings, and saves the index to your Desktop (`Desktop/haystack_index.json`).
-
-```bash
-python indexing.py path/to/your/document.pdf
-```
-*Note: This creates `haystack_index.json` on your Desktop.*
-
-### 2. Querying (RAG)
-This script loads the index from the Desktop and answers your question using Ollama.
-
-```bash
-python rag.py "What is the main topic of the document?"
-```
-
-You can also specify a different model if you are not using `llama3`:
-```bash
-python rag.py "Question here" mistral
-```
+1.  Install: `pip install -r requirements.txt`
+2.  Index: `python indexing.py path/to/my.pdf`
+3.  Query: `python rag.py "My question"`

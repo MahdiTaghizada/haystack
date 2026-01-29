@@ -1,0 +1,19 @@
+version: '3.8'
+
+services:
+  haystack-rag:
+    build: .
+    volumes:
+      # Mount the local 'data' folder to /app/data in the container
+      # Put your PDF files in ./data/ so the container can see them
+      - ./data:/app/data
+    environment:
+      - OLLAMA_URL=http://host.docker.internal:11434/api/generate
+      - DATA_DIR=/app/data
+    # 'host.docker.internal' allows the container to talk to localhost on Windows/Mac
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    
+    # Keep container running or allow interactive commands
+    # You can run commands via `docker-compose run`
+    command: tail -f /dev/null

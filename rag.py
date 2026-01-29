@@ -9,11 +9,15 @@ from haystack.components.embedders import SentenceTransformersTextEmbedder
 from haystack_integrations.components.generators.ollama import OllamaGenerator
 
 # Path where the index is saved (must match indexing.py)
-output_dir = os.path.join(os.path.expanduser("~"), "Desktop")
+output_dir = os.getenv("DATA_DIR", os.path.join(os.getcwd(), "data"))
 INDEX_FILE_PATH = os.path.join(output_dir, "haystack_index.json")
+
+# Default Ollama URL (can be overridden by env var for Docker)
+DEFAULT_OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434/api/generate")
 
 def run_rag_pipeline(question, model_name="llama3"):
     print(f"Loading index from {INDEX_FILE_PATH}...")
+    print(f"Using Ollama at {DEFAULT_OLLAMA_URL}")
     
     # 1. Load Data
     if not os.path.exists(INDEX_FILE_PATH):
@@ -51,9 +55,8 @@ def run_rag_pipeline(question, model_name="llama3"):
     prompt_builder = PromptBuilder(template=template)
     
     # Configure Ollama
-    # Assumes Ollama is running on default port 11434
     try:
-        llm = OllamaGenerator(model=model_name, url="http://localhost:11434/api/generate")
+        llm = OllamaGenerator(model=model_name, url=DEFAULT_OLLAMA_URL)
     except Exception as e:
         print(f"Error initializing Ollama: {e}")
         return

@@ -6,12 +6,18 @@ from haystack.components.converters import PyPDFToDocument
 from haystack.components.preprocessors import DocumentCleaner, DocumentSplitter
 from haystack.components.embedders import SentenceTransformersDocumentEmbedder
 
-# Define the output path for the index on the Desktop as requested
-output_dir = os.path.join(os.path.expanduser("~"), "Desktop")
+# Define the output path
+# In Docker, we will mount a volume to /app/data
+# Locally, it will create a 'data' folder if DATA_DIR is not set
+output_dir = os.getenv("DATA_DIR", os.path.join(os.getcwd(), "data"))
+if not os.path.exists(output_dir):
+    os.makedirs(output_dir)
+
 INDEX_FILE_PATH = os.path.join(output_dir, "haystack_index.json")
 
 def index_pdf(pdf_path):
     print(f"Starting indexing process for: {pdf_path}")
+    print(f"Output directory: {output_dir}")
     
     if not os.path.exists(pdf_path):
         print(f"Error: The file '{pdf_path}' does not exist.")
