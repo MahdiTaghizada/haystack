@@ -1,0 +1,4 @@
+haystack-ai
+ollama-haystack
+pypdf
+sentence-transformers
