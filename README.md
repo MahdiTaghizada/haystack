@@ -54,30 +54,39 @@ If you are running this on a Linux server where Ollama is running on the host ma
 
 2.  **Docker Command**: The `docker-compose.yml` is already configured with `host.docker.internal:host-gateway`, so it should work automatically once Ollama is listening on 0.0.0.0.
 
-## Dual Server Setup (2 Servers)
+## Company Deployment Guide (DSP Server)
 
-**Scenario**:
-*   **Server 1**: Runs this Haystack application (Docker).
-*   **Server 2**: Runs Ollama.
+Based on your infrastructure, here is the specific configuration for deploying the Haystack test on **DspServer**.
 
-**Configuration Steps**:
+### Infrastructure Map
+*   **DspServer (10.150.249.10)**: Will host this Haystack Application + Qdrant (existing).
+*   **llmServer (10.150.249.12)**: Hosts the Ollama API.
 
-1.  **On Server 2 (Ollama)**:
-    *   Find the server's IP address (e.g., `192.168.1.50`).
-    *   Start Ollama allowing external connections:
-        ```bash
-        OLLAMA_HOST=0.0.0.0 ollama serve
-        ```
-    *   *Important*: Ensure your firewall (ufw, iptables) allows traffic on port `11434`.
+### 1. Setup on DspServer (10.150.249.10)
 
-2.  **On Server 1 (Haystack App)**:
-    *   Open `docker-compose.yml`.
-    *   Find the `OLLAMA_URL` environment variable.
-    *   Replace `host.docker.internal` with Server 2's IP address.
+This server already has `models` and `qdrant_storage`. We will configure the application to use the existing Qdrant instance if running, or use the local storage mapping.
+
+1.  **Clone/Copy Project**: Copy this project folder to DspServer.
+2.  **Configuration**:
+    The generic `docker-compose.yml` needs to point to the specific LLM server.
     
-    Example `docker-compose.yml` change:
+    Update `docker-compose.yml` environment variables:
     ```yaml
     environment:
-      - OLLAMA_URL=http://192.168.1.50:11434/api/generate
+      - OLLAMA_URL=http://10.150.249.12:11434/api/generate
+      # If using the existing Qdrant instance on port 6333
+      - QDRANT_HOST=10.150.249.10
     ```
-    *   Rebuild/Run: `docker-compose run ...`
+
+3.  **Run Application**:
+    ```bash
+    docker-compose build
+    docker-compose run --rm haystack-rag python indexing.py /app/data/your_file.pdf
+    ```
+
+### 2. Using Existing Models (Offline Mode)
+
+Since DspServer contains `models/gemma 2b embeddings` and `mpnet-base`, we can modify the code to load these local models instead of downloading them from HuggingFace.
+
+*   **Embeddings**: Map the `/models` folder in `docker-compose.yml` and update `indexing.py` to load from that path.
+*   **Qdrant**: If `qdrant_storage` is active on port 6333, we can switch `InMemoryDocumentStore` to `QdrantDocumentStore` for persistent vector storage.
