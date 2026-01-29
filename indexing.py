@@ -1,23 +1,20 @@
 import os
 import sys
-import json
 from haystack import Document
 from haystack.components.converters import PyPDFToDocument
 from haystack.components.preprocessors import DocumentCleaner, DocumentSplitter
 from haystack.components.embedders import SentenceTransformersDocumentEmbedder
+from haystack.components.writers import DocumentWriter
+from haystack_integrations.document_stores.qdrant import QdrantDocumentStore
 
-# Define the output path
-# In Docker, we will mount a volume to /app/data
-# Locally, it will create a 'data' folder if DATA_DIR is not set
-output_dir = os.getenv("DATA_DIR", os.path.join(os.getcwd(), "data"))
-if not os.path.exists(output_dir):
-    os.makedirs(output_dir)
-
-INDEX_FILE_PATH = os.path.join(output_dir, "haystack_index.json")
+# Qdrant Configuration
+QDRANT_HOST = os.getenv("QDRANT_HOST", "localhost")
+QDRANT_PORT = int(os.getenv("QDRANT_PORT", 6333))
+INDEX_NAME = os.getenv("QDRANT_INDEX", "haystack_docs")
 
 def index_pdf(pdf_path):
     print(f"Starting indexing process for: {pdf_path}")
-    print(f"Output directory: {output_dir}")
+    print(f"Connecting to Qdrant at {QDRANT_HOST}:{QDRANT_PORT} (Index: {INDEX_NAME})")
     
     if not os.path.exists(pdf_path):
         print(f"Error: The file '{pdf_path}' does not exist.")
@@ -30,13 +27,13 @@ def index_pdf(pdf_path):
     documents = results["documents"]
     print(f"   Converted into {len(documents)} raw pages/documents.")
 
-    # 2. Clean text (remove whitespace, header/footer noise etc.)
+    # 2. Clean text
     print("2. Cleaning documents...")
     cleaner = DocumentCleaner()
     results = cleaner.run(documents=documents)
     documents = results["documents"]
 
-    # 3. Split text into chunks
+    # 3. Split text
     print("3. Splitting documents...")
     splitter = DocumentSplitter(split_by="word", split_length=200, split_overlap=50)
     results = splitter.run(documents=documents)
@@ -44,23 +41,24 @@ def index_pdf(pdf_path):
     print(f"   Split into {len(documents)} chunks.")
 
     # 4. Generate Embeddings
-    print("4. Generating embeddings (this may take a moment)...")
+    print("4. Generating embeddings...")
     embedder = SentenceTransformersDocumentEmbedder(model="sentence-transformers/all-MiniLM-L6-v2")
     embedder.warm_up()
     results = embedder.run(documents=documents)
     documents = results["documents"]
 
-    # 5. Save Documents to a JSON file on Desktop
-    # We serialize the documents to a dictionary format to save locally
-    print(f"5. Saving index to {INDEX_FILE_PATH}...")
-    docs_to_save = [doc.to_dict() for doc in documents]
+    # 5. Write to Qdrant
+    print("5. Writing to Qdrant...")
+    document_store = QdrantDocumentStore(
+        url=QDRANT_HOST,
+        index=INDEX_NAME, # Haystack 2.x Qdrant integration uses 'index' arg
+        embedding_dim=384,
+        recreate_index=True # Warning: Overwrites existing index with same name
+    )
     
-    try:
-        with open(INDEX_FILE_PATH, "w", encoding="utf-8") as f:
-            json.dump(docs_to_save, f, ensure_ascii=False, indent=2)
-        print("   Success! Index saved.")
-    except Exception as e:
-        print(f"   Error saving file: {e}")
+    writer = DocumentWriter(document_store=document_store)
+    writer.run(documents=documents)
+    print("   Success! Documents indexed in Qdrant.")
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:

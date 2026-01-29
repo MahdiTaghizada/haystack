@@ -1,43 +1,35 @@
 import os
 import sys
-import json
-from haystack import Document, Pipeline
-from haystack.document_stores.in_memory import InMemoryDocumentStore
-from haystack.components.retrievers.in_memory import InMemoryEmbeddingRetriever
+from haystack import Pipeline
+from haystack_integrations.document_stores.qdrant import QdrantDocumentStore
+from haystack_integrations.components.retrievers.qdrant import QdrantEmbeddingRetriever
 from haystack.components.builders import PromptBuilder
 from haystack.components.embedders import SentenceTransformersTextEmbedder
 from haystack_integrations.components.generators.ollama import OllamaGenerator
 
-# Path where the index is saved (must match indexing.py)
-output_dir = os.getenv("DATA_DIR", os.path.join(os.getcwd(), "data"))
-INDEX_FILE_PATH = os.path.join(output_dir, "haystack_index.json")
+# Qdrant Configuration
+QDRANT_HOST = os.getenv("QDRANT_HOST", "localhost")
+QDRANT_PORT = int(os.getenv("QDRANT_PORT", 6333))
+INDEX_NAME = os.getenv("QDRANT_INDEX", "haystack_docs")
 
 # Default Ollama URL (can be overridden by env var for Docker)
 DEFAULT_OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434/api/generate")
 
 def run_rag_pipeline(question, model_name="llama3"):
-    print(f"Loading index from {INDEX_FILE_PATH}...")
+    print(f"Using Qdrant at {QDRANT_HOST}:{QDRANT_PORT}")
     print(f"Using Ollama at {DEFAULT_OLLAMA_URL}")
     
-    # 1. Load Data
-    if not os.path.exists(INDEX_FILE_PATH):
-        print("Error: Index file not found. Please run indexing.py first.")
-        return
-
-    with open(INDEX_FILE_PATH, "r", encoding="utf-8") as f:
-        docs_data = json.load(f)
-    
-    # Convert dicts back to Haystack Documents
-    documents = [Document.from_dict(d) for d in docs_data]
-    
-    # 2. Init Document Store
-    document_store = InMemoryDocumentStore()
-    document_store.write_documents(documents)
-    print(f"Loaded {len(documents)} documents into memory.")
+    # 1. Init Document Store (Connect to existing)
+    document_store = QdrantDocumentStore(
+        url=QDRANT_HOST,
+        index=INDEX_NAME,
+        embedding_dim=384,
+        recreate_index=False # Don't overwrite, just read
+    )
 
     # 3. Setup Components
     text_embedder = SentenceTransformersTextEmbedder(model="sentence-transformers/all-MiniLM-L6-v2")
-    retriever = InMemoryEmbeddingRetriever(document_store=document_store)
+    retriever = QdrantEmbeddingRetriever(document_store=document_store)
     
     template = """
     You are a helpful assistant. Answer the question based ONLY on the following context.
